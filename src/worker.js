@@ -2,6 +2,7 @@ import {courses} from './courses.js';
 const html = /*HTML*/;
 const universities=['МГУ','НИУ ВШЭ','ИТМО','МФТИ','СПбГУ','МГТУ им. Баумана','Другой вуз'];
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+/*COMMUNITY*/
 export default {async fetch(request,env){
 const url=new URL(request.url),path=url.pathname;
 try {
@@ -15,11 +16,12 @@ const read=async key=>{const obj=await env.BUCKET.get(root+key);return obj?obj.j
 if(request.method!=='GET'){
 if(request.headers.get('origin')!==url.origin)return json({error:'Недопустимый источник запроса'},403);
 if(!request.headers.get('content-type')?.includes('application/json'))return json({error:'Ожидается JSON'},415);
-if(Number(request.headers.get('content-length')||0)>10000)return json({error:'Запрос слишком большой'},413);
+if(Number(request.headers.get('content-length')||0)>32000)return json({error:'Запрос слишком большой'},413);
 }
+if(path.startsWith('/api/groups')||path==='/api/game')return await community(request,env,uid,path,await read('profile'));
 if(path==='/api/me'&&request.method==='GET'){
 const profile=await read('profile');const attempts={};
-await Promise.all(courses.map(async c=>{attempts[c.id]=await Promise.all(c.lessons.map((_,i)=>read('progress/'+c.id+'/'+i)));}));
+await Promise.all(courses.map(async c=>{attempts[c.id]=await Promise.all(c.lessons.map(async(_,i)=>{const a=await read('progress/'+c.id+'/'+i),win=await read('wins/'+c.id+'/'+i);return win?{...a,completed:true}:a}));}));
 return json({profile,attempts,email:request.headers.get('oai-authenticated-user-email')||''});
 }
 if(path==='/api/profile'&&request.method==='POST'){
@@ -33,6 +35,7 @@ const b=await request.json(),c=courses.find(c=>c.id===b.course),l=c?.lessons[b.l
 if(!Number.isInteger(b.lesson)||!l||!Number.isInteger(b.answer)||b.answer<0||b.answer>=l.options.length)return json({error:'Некорректное задание'},400);
 const key='progress/'+c.id+'/'+b.lesson,prev=await read(key),correct=b.answer===l.answer;
 const record={completed:correct||!!prev?.completed,lastCorrect:correct,answer:b.answer,updatedAt:new Date().toISOString()};
+if(correct&&!await read('wins/'+c.id+'/'+b.lesson)){await env.BUCKET.put(root+'wins/'+c.id+'/'+b.lesson,JSON.stringify({date:new Date().toISOString()}));}
 await env.BUCKET.put(root+key,JSON.stringify(record));return json({correct,explanation:l.explanation,record});
 }
 return json({error:'Не найдено'},404);
