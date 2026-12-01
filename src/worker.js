@@ -3,13 +3,16 @@ const html = /*HTML*/;
 const universities=['МГУ','НИУ ВШЭ','ИТМО','МФТИ','СПбГУ','МГТУ им. Баумана','Другой вуз'];
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 /*COMMUNITY*/
+/*SERVICES*/
 export default {async fetch(request,env){
 const url=new URL(request.url),path=url.pathname;
 try {
+if(path==='/api/config')return json({emailAuth:configuredAuth(env),ai:!!env.OPENAI_API_KEY});
+if(path.startsWith('/api/auth/'))return await emailAuth(request,env,path);
 if(path==='/api/courses')return json(courses.map(c=>({...c,lessons:c.lessons.map(({answer,explanation,...l})=>l)})));
 if(path.startsWith('/api/')){
-const uid=request.headers.get('oai-authenticated-user-id');
-if(!uid)return json({error:'Войдите через ChatGPT, чтобы сохранить свой прогресс.'},401);
+const currentIdentity=await identity(request,env),uid=currentIdentity?.id;
+if(!uid)return json({error:'Войдите в аккаунт, чтобы сохранить свой прогресс.'},401);
 if(!env.BUCKET)return json({error:'Хранилище временно недоступно. Попробуйте позже.'},503);
 const root='users/'+encodeURIComponent(uid)+'/';
 const read=async key=>{const obj=await env.BUCKET.get(root+key);return obj?obj.json():null;};
@@ -18,11 +21,12 @@ if(request.headers.get('origin')!==url.origin)return json({error:'Недопус
 if(!request.headers.get('content-type')?.includes('application/json'))return json({error:'Ожидается JSON'},415);
 if(Number(request.headers.get('content-length')||0)>32000)return json({error:'Запрос слишком большой'},413);
 }
+if(path==='/api/tutor')return await tutor(request,env,uid);
 if(path.startsWith('/api/groups')||path==='/api/game')return await community(request,env,uid,path,await read('profile'));
 if(path==='/api/me'&&request.method==='GET'){
 const profile=await read('profile');const attempts={};
 await Promise.all(courses.map(async c=>{attempts[c.id]=await Promise.all(c.lessons.map(async(_,i)=>{const a=await read('progress/'+c.id+'/'+i),win=await read('wins/'+c.id+'/'+i);return win?{...a,completed:true}:a}));}));
-return json({profile,attempts,email:request.headers.get('oai-authenticated-user-email')||''});
+return json({profile,attempts,email:currentIdentity.email,provider:currentIdentity.provider});
 }
 if(path==='/api/profile'&&request.method==='POST'){
 const b=await request.json();const name=typeof b.name==='string'?b.name.trim():'';

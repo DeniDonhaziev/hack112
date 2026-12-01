@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test scripts/test.mjs scripts/community-test.mjs",
+    "test": "node --test scripts/test.mjs scripts/community-test.mjs scripts/services-test.mjs",
     "dev": "node scripts/dev.mjs"
   }
 }
