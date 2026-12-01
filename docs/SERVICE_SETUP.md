@@ -1,13 +1,13 @@
 # AI and email authentication rollout
 
-Status: implementation prepared; external services not connected or verified. The published version is unchanged. Do not mark the integrations ready until live checks pass.
+Status: OpenRouter adapter configured for publication; email authentication still awaits SMTP and email-template setup. Do not enable EMAIL_AUTH_READY before live delivery checks.
 
 ## Runtime configuration
 
 Configure through Sites runtime environment management, never commit credential values:
 
-- OPENAI_API_KEY: secret, obtained using the OpenAI Developers credential workflow.
-- OPENAI_MODEL: optional, defaults to gpt-4.1-mini; verify access in the selected OpenAI project.
+- OPENROUTER_API_KEY: secret configured through Sites; never write it in source.
+- OPENROUTER_MODEL: defaults to openrouter/free. This routes only to free models; no paid fallback is configured.
 - SUPABASE_URL: chosen project's HTTPS URL.
 - SUPABASE_ANON_KEY: project publishable/anon key, never a service-role key.
 - EMAIL_AUTH_READY: set to true only after mail delivery and templates are configured.
@@ -22,9 +22,9 @@ Sessions use Secure HttpOnly cookies. Refresh rotates provider tokens. A persist
 
 ## AI
 
-Responses API is called only from the Worker. Requests include the student message, a bounded in-memory conversation and selected lesson text, not the student's profile or group roster. `store:false` is requested. Provider secrets never enter browser code. Replies are rendered as text rather than HTML. There are four teaching modes; AI has no tools for changing scores or accounts.
+OpenRouter Chat Completions API is called only from the Worker. Requests include the student message, a bounded in-memory conversation and selected lesson text, not the student's profile or group roster. The interface discloses transmission to OpenRouter and its selected model provider. Provider secrets never enter browser code. Replies are rendered as text rather than HTML. There are four teaching modes; AI has no tools for changing scores or accounts.
 
-Daily quota is 20 provider attempts per authenticated account, reset at UTC midnight, with conditional R2 writes and a short cooldown. Failed upstream requests still count toward the attempt quota to limit repeated spend. Enforce an OpenAI project spending budget separately before enabling a public rollout. Configure lifecycle cleanup for old `users/*/ai/quota/` records if needed.
+Daily quota is 20 provider attempts per authenticated account, reset at UTC midnight, with conditional R2 writes and a short cooldown. Failed upstream requests still count toward the attempt quota to limit repeated spend. If switching to paid models, configure an OpenRouter key spending limit before rollout. Configure lifecycle cleanup for old `users/*/ai/quota/` records if needed.
 
 ## Validation
 
@@ -35,5 +35,5 @@ Keep the current public Sites audience. Once integrations are verified, push sou
 References:
 - https://supabase.com/docs/guides/auth/passwords
 - https://supabase.com/docs/guides/auth/auth-email-templates
-- https://developers.openai.com/api/reference/resources/responses/methods/create
+- https://openrouter.ai/docs/api/reference/overview
 - https://developers.cloudflare.com/r2/api/workers/workers-api-reference/

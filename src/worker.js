@@ -7,7 +7,7 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 export default {async fetch(request,env){
 const url=new URL(request.url),path=url.pathname;
 try {
-if(path==='/api/config')return json({emailAuth:configuredAuth(env),ai:!!env.OPENAI_API_KEY});
+if(path==='/api/config')return json({emailAuth:configuredAuth(env),ai:!!env.OPENROUTER_API_KEY});
 if(path.startsWith('/api/auth/'))return await emailAuth(request,env,path);
 if(path==='/api/courses')return json(courses.map(c=>({...c,lessons:c.lessons.map(({answer,explanation,...l})=>l)})));
 if(path.startsWith('/api/')){
