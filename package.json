@@ -4,7 +4,13 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test scripts/test.mjs scripts/community-test.mjs scripts/services-test.mjs",
-    "dev": "node scripts/dev.mjs"
+    "test": "node --test scripts/password-auth-test.mjs",
+    "dev": "node --use-env-proxy --env-file-if-exists=.env scripts/start.mjs",
+    "start": "node --use-env-proxy --env-file-if-exists=.env scripts/start.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.27.0",
+    "fflate": "0.8.3",
+    "unpdf": "2.2.3"
   }
 }

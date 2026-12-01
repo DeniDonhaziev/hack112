@@ -9,9 +9,9 @@ const who=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new Tex
 const uroot='users/'+encodeURIComponent(uid)+'/';
 const body=async()=>{const t=await request.text();if(t.length>32000)throw new Error('Слишком большое задание');return JSON.parse(t);};
 const fail=(s,status=400)=>json({error:s},status);
-const publicGroup=g=>({id:g.id,name:g.name,area:g.area,description:g.description,createdAt:g.createdAt});
+const publicGroup=g=>({id:g.id,name:g.name,area:g.area,year:g.year||1,description:g.description,createdAt:g.createdAt});
 if(path==='/api/game'&&request.method==='GET'){
-const lessons=await list(uroot+'wins/');const completions=await Promise.all(courses.flatMap(c=>c.lessons.map(async(_,i)=>!!(await get(uroot+'wins/'+c.id+'/'+i))||!!(await get(uroot+'progress/'+c.id+'/'+i))?.completed)));const passed=completions.filter(Boolean).length;
+const lessons=await list(uroot+'wins/');const completions=await Promise.all((await courseCatalog(env)).flatMap(c=>c.lessons.map(async(_,i)=>!!(await get(uroot+'wins/'+c.id+'/'+i))||!!(await get(uroot+'progress/'+c.id+'/'+i))?.completed)));const passed=completions.filter(Boolean).length;
 const groupWins=await list(uroot+'groupwins/');const xp=passed*25+groupWins.reduce((s,x)=>s+x.points,0);
 const dates=[...new Set([...lessons,...groupWins].map(x=>(x.date||x.updatedAt||'').slice(0,10)).filter(Boolean))].sort().reverse();
 const today=new Date().toISOString().slice(0,10),yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);let streak=0;
@@ -20,11 +20,11 @@ return json({xp,level:Math.floor(xp/150)+1,next:150-xp%150,streak,passed,groupTe
 }
 if(!profile)return fail('Сначала создайте профиль студента.',409);
 if(path==='/api/groups'&&request.method==='GET'){
-const links=await list(uroot+'groups/');const groups=(await Promise.all(links.map(x=>get('groups/'+x.id+'/meta')))).filter(Boolean);return json({groups:groups.map(publicGroup)});
+const links=await list(uroot+'groups/');const groups=(await Promise.all(links.map(async x=>(await get('groups/'+x.id+'/members/'+who))?get('groups/'+x.id+'/meta'):null))).filter(Boolean);return json({groups:groups.map(publicGroup)});
 }
 if(path==='/api/groups'&&request.method==='POST'){
 const b=await body();if(clean(b.name).length<3||!areas.includes(b.area))return fail('Название от 3 символов и направление обязательны.');
-const id=crypto.randomUUID().replaceAll('-','').slice(0,16);const g={id,name:clean(b.name,80),area:b.area,description:clean(b.description,500),owner:who,createdAt:new Date().toISOString()};
+const id=crypto.randomUUID().replaceAll('-','').slice(0,16);const g={id,name:clean(b.name,80),area:b.area,year:Math.min(6,Math.max(1,Number(b.year)||profile.year||1)),description:clean(b.description,500),owner:who,createdAt:new Date().toISOString()};
 await put('groups/'+id+'/meta',g);await put('groups/'+id+'/members/'+who,{id:who,name:profile.name,role:'teacher',joinedAt:g.createdAt});await put(uroot+'groups/'+id,{id});return json({group:publicGroup(g)},201);
 }
 if(path==='/api/groups/join'&&request.method==='POST'){
@@ -36,8 +36,8 @@ const id=match[1],action=match[2],base='groups/'+id+'/',g=await get(base+'meta')
 if(!g||!member)return fail('Эта группа доступна только её участникам.',403);
 const teacher=member.role==='teacher';
 if(!action&&request.method==='GET'){
-const [tasks,members,wins]=await Promise.all([list(base+'tasks/'),list(base+'members/'),list(base+'wins/')]);
-const scores=members.map(m=>({id:m.id,name:m.id===who?profile.name:m.name,role:m.role,me:m.id===who,xp:wins.filter(w=>w.member===m.id).reduce((s,w)=>s+w.points,0)})).sort((a,b)=>b.xp-a.xp||a.name.localeCompare(b.name,'ru'));
+const [tasks,members,wins,bonuses]=await Promise.all([list(base+'tasks/'),list(base+'members/'),list(base+'wins/'),list(base+'bonuses/')]);
+const scores=members.map(m=>({id:m.id,name:m.id===who?profile.name:m.name,role:m.role,me:m.id===who,xp:[...wins,...bonuses].filter(w=>w.member===m.id).reduce((s,w)=>s+w.points,0)})).sort((a,b)=>b.xp-a.xp||a.name.localeCompare(b.name,'ru'));
 let rank=0,prev=-1;scores.forEach((s,i)=>{if(s.xp!==prev)rank=i+1;s.rank=rank;prev=s.xp;});
 return json({group:publicGroup(g),teacher,owner:g.owner===who,memberId:who,leaderboard:scores,tasks:tasks.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(t=>({...t,author:undefined,isAuthor:t.author===who,questions:t.questions.map(({answer,explanation,...q})=>q),completed:wins.filter(w=>w.member===who&&w.task===t.id).length})),members:teacher?scores:undefined});
 }
@@ -52,8 +52,11 @@ const task={id:crypto.randomUUID(),title:clean(b.title,120),description:clean(b.
 }
 if(action==='submit'&&request.method==='POST'){
 const b=await body();if(typeof b.task!=='string'||!/^[a-f0-9-]{36}$/.test(b.task))return fail('Задание не найдено.');const t=await get(base+'tasks/'+b.task);if(!t)return fail('Задание не найдено.',404);if(t.author===who)return fail('Автор не получает баллы за собственное задание.',403);
+if(t.deadline&&Date.now()>Date.parse(t.deadline))return fail('Срок выполнения задания истёк.',409);
 if(!Array.isArray(b.answers)||b.answers.length!==t.questions.length||b.answers.some(a=>!Number.isInteger(a)||a<0||a>3))return fail('Ответьте на каждый вопрос.');
-let added=0;const results=[];for(let i=0;i<t.questions.length;i++){const q=t.questions[i],correct=q.answer===b.answers[i];results.push({correct,explanation:q.explanation||'Верный ответ: '+q.options[q.answer]});if(correct){const key=base+'wins/'+who+'/'+t.id+'/'+i,old=await get(key);const win={task:t.id,member:who,question:i,points:25,date:old?.date||new Date().toISOString()};if(!old)added+=25;await put(key,win);await put(uroot+'groupwins/'+id+'/'+t.id+'/'+i,win);}}
+let added=0;const results=[];for(let i=0;i<t.questions.length;i++){const q=t.questions[i],correct=q.answer===b.answers[i];results.push({correct,explanation:q.explanation||'Верный ответ: '+q.options[q.answer]});if(correct){const key=base+'wins/'+who+'/'+t.id+'/'+i,old=await get(key);const win={task:t.id,member:who,question:i,points:q.points??25,date:old?.date||new Date().toISOString()};if(!old)added+=q.points??25;await put(key,win);await put(uroot+'groupwins/'+id+'/'+t.id+'/'+i,win);}}
+const attempt={task:t.id,topic:t.topic||t.title,member:who,correct:results.filter(x=>x.correct).length,total:results.length,results,answers:b.answers,date:new Date().toISOString()};const attemptId=crypto.randomUUID();await put(base+'attempts/'+attemptId,attempt);await put(uroot+'attempts/'+attemptId,attempt);
+if(results.every(x=>x.correct)&&t.completionPoints){const bonusKey=base+'bonuses/'+who+'/'+t.id,old=await get(bonusKey),bonus={task:t.id,member:who,points:t.completionPoints,date:old?.date||new Date().toISOString(),reason:'Тест выполнен полностью'};if(!old){added+=t.completionPoints;await put(bonusKey,bonus);await put(uroot+'groupwins/'+id+'/'+t.id+'/completion',bonus);}}
 return json({results,added,correct:results.filter(x=>x.correct).length,total:results.length});
 }
 return fail('Метод не поддерживается',405);
