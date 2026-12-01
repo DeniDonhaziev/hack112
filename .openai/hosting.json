@@ -1,1 +1,5 @@
-{"project_id":"appgprj_6b0ebb70652481918fc7b5db42e2cddd","d1":null,"r2":{"binding":"BUCKET"}}
+{
+  "project_id": "appgprj_6b0ebb70652481918fc7b5db42e2cddd",
+  "d1": null,
+  "r2": "BUCKET"
+}
