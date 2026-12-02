@@ -6,7 +6,7 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 /*SERVICES*/
 /*PASSWORD_AUTH*/
 /*ACADEMY*/
-export default {async fetch(request,env){
+export default {async fetch(request,env,ctx){
 const url=new URL(request.url),path=url.pathname;
 try {
 if(path==='/api/config')return json({passwordAuth:true,ai:!!env.OPENROUTER_API_KEY});
@@ -18,7 +18,7 @@ if(!uid)return json({error:'Войдите в аккаунт, чтобы сох�
 if(!env.BUCKET)return json({error:'Хранилище временно недоступно. Попробуйте позже.'},503);
 const root='users/'+encodeURIComponent(uid)+'/';
 const read=async key=>{const obj=await env.BUCKET.get(root+key);return obj?obj.json():null;};
-if(path.startsWith('/api/academy/'))return await academy(request,env,uid,path);
+if(path.startsWith('/api/academy/'))return await academy(request,env,uid,path,ctx);
 if(request.method!=='GET'){
 if(request.headers.get('origin')!==url.origin)return json({error:'Недопустимый источник запроса'},403);
 if(!request.headers.get('content-type')?.includes('application/json'))return json({error:'Ожидается JSON'},415);

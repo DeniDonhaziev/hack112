@@ -26,7 +26,7 @@ class CampusController {
     headers.delete('oai-authenticated-user-email');
     headers.set('cf-connecting-ip',req.socket.remoteAddress||'local');
     const request=new Request(new URL(req.originalUrl,origin),{method:req.method,headers,body:req.body?.length?req.body:undefined});
-    const result:Response=await domain.fetch(request,{...process.env,BUCKET:storage,LOCAL_DEV:origin.startsWith('http://localhost:')});
+    const result:Response=await domain.fetch(request,{...process.env,BUCKET:storage,LOCAL_DEV:origin.startsWith('http://localhost:')},{waitUntil(task:Promise<unknown>){void task.catch(()=>{});}});
     result.headers.forEach((value,key)=>{if(key!=='set-cookie')res.setHeader(key,value)});
     const cookies=result.headers.getSetCookie();
     if(cookies.length)res.setHeader('Set-Cookie',cookies);
