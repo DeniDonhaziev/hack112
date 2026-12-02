@@ -1,7 +1,7 @@
 import {useState} from 'react';
 interface Course {id:string; unis:string[]; area:string; title:string; desc:string; hours:number; lessons:unknown[]; color:string; symbol:string; level:string}
 export interface Props {courses: Course[]; preferred?:string; open:(id:string)=>void; error?:string}
-const universities = ['МГУ','НИУ ВШЭ','ИТМО','МФТИ','СПбГУ','МГТУ им. Баумана','ГГНТУ','ЧГУ','ЧГПУ'];
+const universities = ['ГГНТУ','ЧГУ','ЧГПУ','МГУ','НИУ ВШЭ','ИТМО','МФТИ','СПбГУ','МГТУ им. Баумана'];
 const firstUniversity = (course: Course) => [...course.unis].sort((a,b) => a.localeCompare(b,'ru'))[0] || '';
 
 function CourseCard({course, open}: {course: Course; open: Props["open"]}) {

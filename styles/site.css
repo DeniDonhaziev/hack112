@@ -6,3 +6,25 @@
 
 
 @tailwind utilities;
+
+@keyframes campus-arrive {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero > div, .cards > .card, dialog[open], .toast:not(.hidden) {
+    animation: campus-arrive 260ms ease-out backwards;
+  }
+  .hero > div:nth-child(2), .cards > .card:nth-child(3n + 2) { animation-delay: 45ms; }
+  .cards > .card:nth-child(3n) { animation-delay: 90ms; }
+  .uni-list button, .btn { transition: transform 160ms ease, background-color 160ms ease; }
+  @media (hover: hover) {
+    .uni-list button:hover, .btn:hover { transform: translateY(-2px); }
+  }
+  .uni-list button:active, .btn:active { transform: scale(.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+.uni-list { flex-wrap: wrap; }
