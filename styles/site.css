@@ -28,3 +28,20 @@
   html { scroll-behavior: auto; }
 }
 .uni-list { flex-wrap: wrap; }
+
+/* Keep the same vector mark and layout across mobile and desktop. */
+.shape .campus-mark{display:block;width:60%;height:60%;fill:none;stroke:#f0ffda;stroke-width:11;stroke-linecap:round;stroke-linejoin:round;transform:rotate(21deg)}
+.nav{min-width:0}.navright{min-width:0}.account-label{max-width:min(32vw,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){
+  header .nav{gap:12px;justify-content:space-between}
+  header .brand{flex:none;white-space:nowrap}
+  header .navright{margin-left:auto;justify-content:flex-end}
+  header .account-label{max-width:clamp(115px,35vw,220px);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hero-art{width:100%;height:clamp(300px,86vw,370px)}
+  .shape{left:50%;top:32%;transform:translateX(-50%) rotate(-21deg)}
+  .f1{max-width:calc(100% - 48px)}.f2{max-width:calc(100% - 42px)}
+  .float strong,.float small{overflow-wrap:anywhere}
+  .f3{max-width:calc(100% - 38px)}
+  .uni-list{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+}
+@media(max-width:380px){header .brand{font-size:21px}header .brandmark{width:32px;height:32px}header .account-label{max-width:118px;padding:10px 12px}.hero-actions .btn{font-size:13px}}
