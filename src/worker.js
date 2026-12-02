@@ -1,6 +1,6 @@
 import {courses} from './courses.js';
 const html = /*HTML*/;
-const universities=['МГУ','НИУ ВШЭ','ИТМО','МФТИ','СПбГУ','МГТУ им. Баумана','Другой вуз'];
+const universities=['МГУ','НИУ ВШЭ','ИТМО','МФТИ','СПбГУ','МГТУ им. Баумана','ГГНТУ','ЧГУ','ЧГПУ','Другой вуз'];
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const sourceZipBase64=/*SOURCE_ZIP*/;
 /*COMMUNITY*/
