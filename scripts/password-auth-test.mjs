@@ -27,3 +27,19 @@ const view1=await(await call(`academy/groups/${g1}/battles/${battle.id}`,null,s1
 assert.equal((await call(`academy/groups/${g1}/battles/${battle.id}/submit`,{answers:[1]},s1)).status,200);assert.equal((await call(`academy/groups/${g1}/battles/${battle.id}/submit`,{answers:[1]},s1)).status,409);assert.equal((await call(`academy/groups/${g2}/battles/${battle.id}/submit`,{answers:[0]},s2)).status,200);
 const key='academy/battles/'+battle.id,obj=records.get(key),v=JSON.parse(obj.value);v.endsAt=new Date(Date.now()-1000).toISOString();obj.value=JSON.stringify(v);const result=await(await call(`academy/groups/${g1}/battles/${battle.id}`,null,a)).json();assert.equal(result.winner,'Группа первая');assert.equal(result.status,'finished');const league=await(await call('academy/league?year=2',null,a)).json();assert.ok(league.rows.some(g=>g.name==='Группа первая'&&g.points>=75));assert.equal((await call('academy/admin',null,a)).status,403);
 });
+
+test('switching from teacher to student invalidates the first session and loads only the second profile',async()=>{
+ const teacher=await call('auth/signup',{...signup,login:'switchteacher',name:'Преподаватель',role:'teacher'});
+ const student=await call('auth/signup',{...signup,login:'switchstudent',name:'Студент',role:'student'});
+ assert.equal(teacher.status,200);assert.equal(student.status,200);
+ const first=teacher.headers.get('set-cookie').split(';')[0];
+ const second=student.headers.get('set-cookie').split(';')[0];
+ const group=(await(await call('groups',{name:'Переключение',area:'Математика'},first)).json()).group;
+ assert.equal((await(await call('me',null,first)).json()).profile.role,'teacher');
+ assert.equal((await call('auth/logout',{},first)).status,200);
+ assert.equal((await call('me',null,first)).status,401);
+ const active=await(await call('me',null,second)).json();
+ assert.equal(active.profile.name,'Студент');assert.equal(active.profile.role,'student');
+ assert.equal((await call('groups/'+group.id,null,second)).status,403);
+ assert.equal((await call('groups',{name:'Нельзя создать',area:'Математика'},second)).status,403);
+});
