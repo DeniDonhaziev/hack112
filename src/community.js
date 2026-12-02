@@ -23,6 +23,7 @@ if(path==='/api/groups'&&request.method==='GET'){
 const links=await list(uroot+'groups/');const groups=(await Promise.all(links.map(async x=>(await get('groups/'+x.id+'/members/'+who))?get('groups/'+x.id+'/meta'):null))).filter(Boolean);return json({groups:groups.map(publicGroup)});
 }
 if(path==='/api/groups'&&request.method==='POST'){
+if(profile.role==='student')return fail('Создать группу может преподаватель.',403);
 const b=await body();if(clean(b.name).length<3||!areas.includes(b.area))return fail('Название от 3 символов и направление обязательны.');
 const id=crypto.randomUUID().replaceAll('-','').slice(0,16);const g={id,name:clean(b.name,80),area:b.area,year:Math.min(6,Math.max(1,Number(b.year)||profile.year||1)),description:clean(b.description,500),owner:who,createdAt:new Date().toISOString()};
 await put('groups/'+id+'/meta',g);await put('groups/'+id+'/members/'+who,{id:who,name:profile.name,role:'teacher',joinedAt:g.createdAt});await put(uroot+'groups/'+id,{id});return json({group:publicGroup(g)},201);

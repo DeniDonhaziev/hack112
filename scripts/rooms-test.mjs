@@ -5,7 +5,7 @@ const data=new Map();
 const env={BUCKET:{get:async k=>data.has(k)?{etag:'new',json:async()=>JSON.parse(data.get(k))}:null,put:async(k,v,o)=>{if(o?.onlyIf instanceof Headers&&data.has(k))return null;data.set(k,v);return {etag:'new'}},list:async({prefix,cursor})=>({objects:[...data.keys()].filter(k=>k.startsWith(prefix)&&(!cursor||k>cursor)).map(key=>({key})),truncated:false})}};
 let call=async function(path,uid,body){const r=await worker.fetch(new Request('https://campus.test/api/'+path,{method:body===undefined?'GET':'POST',headers:{...(uid?{cookie:uid}:{}),...(body===undefined?{}:{'content-type':'application/json',origin:'https://campus.test'})},body:body===undefined?undefined:JSON.stringify(body)}),env);return {status:r.status,...await r.json()}}
 test('teacher creates room, students join by code, answers stay private and replay is blocked',async()=>{
- const sessions={};for(const name of ['teacher','student','outsider']){const r=await worker.fetch(new Request('https://campus.test/api/auth/signup',{method:'POST',headers:{origin:'https://campus.test','content-type':'application/json'},body:JSON.stringify({login:name,name,password:'a-strong-password-123',university:'ИТМО',year:2})}),env);assert.equal(r.status,200);sessions[name]=r.headers.get('set-cookie').split(';')[0]}
+ const sessions={};for(const name of ['teacher','student','outsider']){const r=await worker.fetch(new Request('https://campus.test/api/auth/signup',{method:'POST',headers:{origin:'https://campus.test','content-type':'application/json'},body:JSON.stringify({login:name,name,password:'a-strong-password-123',university:'ИТМО',year:2,role:name==='teacher'?'teacher':'student'})}),env);assert.equal(r.status,200);sessions[name]=r.headers.get('set-cookie').split(';')[0]}
  const oldCall=call;call=(path,name,body)=>oldCall(path,sessions[name],body);
  const group=(await call('groups','teacher',{name:'Группа',area:'Аналитика'})).group;
  const base=`groups/${group.id}/rooms`;
@@ -16,12 +16,27 @@ test('teacher creates room, students join by code, answers stay private and repl
  assert.equal((await call(`${base}/${id}/start`,'teacher',{})).room.status,'waiting');
  assert.equal((await call('rooms/join','student',{code:id})).status,200);
  assert.equal((await call(`${base}/${id}`,'outsider')).status,403);
+ assert.equal((await call('groups','student',{name:'Чужая группа',area:'Аналитика'})).status,403);
+ assert.equal((await call('rooms/join','outsider',{code:id})).status,200);
+ const slides=[{kind:'info',title:'Введение',text:'База данных хранит сведения.'},{kind:'interactive',title:'Проверка',text:'Ответьте на вопрос',questionIndex:0}];
+ assert.equal((await call(`${base}/${id}/slides`,'teacher',{slides})).status,200);
+ assert.equal((await call(`${base}/${id}/slides`,'student',{slides})).status,403);
+ const qr=await worker.fetch(new Request(`https://campus.test/api/${base}/${id}/qr`,{headers:{cookie:sessions.student}}),env);assert.equal(qr.status,200);assert.match(await qr.text(),/<svg/);
+ assert.equal((await call(`${base}/${id}/teams`,'teacher',{strategy:'random',size:2})).teams[0].members.length,2);
+ assert.equal((await call(`${base}/${id}/scenario`,'teacher',{nodes:[{id:'nstart',text:'Начало',options:[{label:'Дальше',next:'nend',points:5}]},{id:'nend',text:'Финал',options:[{label:'Готово',next:'',points:5}]}]})).status,200);
  let view=await call(`${base}/${id}`,'student');assert.equal(view.room.questions[0].answer,undefined);assert.equal(view.participants,undefined);
  assert.equal((await call(`${base}/${id}/answer`,'student',{answer:0})).status,409);
  assert.equal((await call(`${base}/${id}/start`,'teacher',{})).room.status,'live');
  assert.equal((await call(`${base}/${id}/answer`,'student',{answer:0})).points,10);
+ assert.equal((await call(`${base}/${id}/scenario-choose`,'student',{option:0})).current.id,'nend');
+ assert.equal((await call(`${base}/${id}/team-message`,'student',{message:'Обсудим решение'})).status,201);
+ assert.equal((await call(`${base}/${id}/team-solution`,'student',{solution:'База данных хранит структурированные сведения.'})).status,201);
+ assert.equal((await call(`${base}/${id}/team-solution`,'outsider',{solution:'Повторная отправка'})).status,409);
+ assert.equal((await call(`${base}/${id}/slide`,'teacher',{index:1})).room.currentSlide,1);
+ const analytics=await call(`${base}/${id}/analytics`,'teacher');assert.equal(analytics.heatmap.length,2);assert.equal(analytics.topics[0].correct,1);
+ assert.equal((await call(`${base}/${id}/analytics`,'student')).heatmap.length,1);
  assert.equal((await call(`${base}/${id}/answer`,'student',{answer:0})).status,409);
- view=await call(`${base}/${id}`,'teacher');assert.equal((await call(base,'teacher')).rooms.length,1);assert.equal(view.answers.length,1);assert.equal(view.participants.length,1);
+ view=await call(`${base}/${id}`,'teacher');assert.equal((await call(base,'teacher')).rooms.length,1);assert.equal(view.answers.length,1);assert.equal(view.participants.length,2);
  assert.equal((await call(`${base}/${id}/finish`,'student',{})).status,403);
  assert.equal((await call(`${base}/${id}/finish`,'teacher',{})).room.status,'finished');
  assert.equal((await call(`${base}/${id}`,'student')).room.questions[0].answer,0);

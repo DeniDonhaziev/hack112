@@ -22,7 +22,7 @@ if(path.startsWith('/api/academy/'))return await academy(request,env,uid,path);
 if(request.method!=='GET'){
 if(request.headers.get('origin')!==url.origin)return json({error:'Недопустимый источник запроса'},403);
 if(!request.headers.get('content-type')?.includes('application/json'))return json({error:'Ожидается JSON'},415);
-if(Number(request.headers.get('content-length')||0)>32000)return json({error:'Запрос слишком большой'},413);
+if(Number(request.headers.get('content-length')||0)>(path.endsWith('/slides')?180000:32000))return json({error:'Запрос слишком большой'},413);
 }
 if(path==='/api/tutor')return await tutor(request,env,uid);
 if(path==='/api/rooms/join'||path==='/api/rooms/generate'||/^\/api\/groups\/[a-f0-9]{16}\/rooms/.test(path))return await rooms(request,env,uid,path,await read('profile'));

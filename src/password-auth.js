@@ -25,10 +25,10 @@ const ip=request.headers.get('cf-connecting-ip')||'local';await throttleAuth(env
 if(action==='password'){const user=await identity(request,env);if(!user)serviceError('Войдите в аккаунт.',401);const a=await readObject(env,'auth/accounts/'+user.login);await throttleAuth(env,'account:'+a.login,15);if(typeof b.currentPassword!=='string'||!safeEqual(await passwordHash(b.currentPassword,a.salt),a.passwordHash))serviceError('Текущий пароль неверен.');const salt=randomSecret();a.salt=salt;a.passwordHash=await passwordHash(b.password,salt);a.sessionVersion=randomSecret();await env.BUCKET.put('auth/accounts/'+a.login,JSON.stringify(a));return startSession(request,env,a);}
 await throttleAuth(env,'account:'+login,15);
 if(action==='signup'){
-const name=typeof b.name==='string'?b.name.trim():'';if(name.length<2||name.length>60||!universities.includes(b.university)||![1,2,3,4,5,6].includes(b.year))serviceError('Укажите имя, вуз и курс.');
+const name=typeof b.name==='string'?b.name.trim():'';if(!['student','teacher'].includes(b.role))serviceError('Выберите роль: студент или преподаватель.');if(name.length<2||name.length>60||!universities.includes(b.university)||![1,2,3,4,5,6].includes(b.year))serviceError('Укажите имя, вуз и курс.');
 const salt=randomSecret(),recoveryCode=randomSecret(),account={id:'local:'+crypto.randomUUID(),login,salt,passwordHash:await passwordHash(b.password,salt),recoveryHash:await digest(recoveryCode),sessionVersion:randomSecret(),createdAt:new Date().toISOString()};
 const saved=await env.BUCKET.put('auth/accounts/'+login,JSON.stringify(account),{onlyIf:new Headers({'If-None-Match':'*'})});if(!saved)serviceError('Этот логин уже занят.',409);
-await env.BUCKET.put('users/'+encodeURIComponent(account.id)+'/profile',JSON.stringify({name,university:b.university,year:b.year}));return startSession(request,env,account,{ok:true,recoveryCode});
+await env.BUCKET.put('users/'+encodeURIComponent(account.id)+'/profile',JSON.stringify({name,university:b.university,year:b.year,role:b.role}));return startSession(request,env,account,{ok:true,recoveryCode});
 }
 const storedAccount=await env.BUCKET.get('auth/accounts/'+login),account=storedAccount?await storedAccount.json():null;
 if(action==='login'){const hashed=await passwordHash(b.password,account?.salt||'unknown-account-dummy-salt');if(!account||!safeEqual(hashed,account.passwordHash))serviceError('Неверный логин или пароль.',401);return startSession(request,env,account);}
