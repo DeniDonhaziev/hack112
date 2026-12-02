@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build-domain.mjs && tsc -p server && next build --webpack",
-    "test": "node --test scripts/password-auth-test.mjs scripts/rooms-test.mjs",
+    "test": "node --test scripts/password-auth-test.mjs scripts/rooms-test.mjs scripts/ai-reliability-test.mjs",
     "dev": "node scripts/build-domain.mjs && tsc -p server && npm start -- --dev",
     "start": "node --use-env-proxy --env-file-if-exists=.env dist/api/main.js"
   },
