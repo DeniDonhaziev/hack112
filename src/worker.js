@@ -2,6 +2,7 @@ import {courses} from './courses.js';
 const universities=['МГУ','НИУ ВШЭ','ИТМО','МФТИ','СПбГУ','МГТУ им. Баумана','ГГНТУ','ЧГУ','ЧГПУ','Другой вуз'];
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 /*COMMUNITY*/
+/*ROOMS*/
 /*SERVICES*/
 /*PASSWORD_AUTH*/
 /*ACADEMY*/
@@ -24,6 +25,7 @@ if(!request.headers.get('content-type')?.includes('application/json'))return jso
 if(Number(request.headers.get('content-length')||0)>32000)return json({error:'Запрос слишком большой'},413);
 }
 if(path==='/api/tutor')return await tutor(request,env,uid);
+if(path==='/api/rooms/join'||path==='/api/rooms/generate'||/^\/api\/groups\/[a-f0-9]{16}\/rooms/.test(path))return await rooms(request,env,uid,path,await read('profile'));
 if(path.startsWith('/api/groups')||path==='/api/game')return await community(request,env,uid,path,await read('profile'));
 if(path==='/api/me'&&request.method==='GET'){
 const profile=await read('profile');const attempts={};

@@ -2,7 +2,7 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {build} from 'esbuild';
 let source=await readFile('src/worker.js','utf8');
 source=source.replace("import {courses} from './courses.js';",()=> '/*COURSES*/');
-for(const [marker,file] of Object.entries({COURSES:'courses',COMMUNITY:'community',SERVICES:'services',PASSWORD_AUTH:'password-auth',ACADEMY:'academy'})){
+for(const [marker,file] of Object.entries({COURSES:'courses',COMMUNITY:'community',ROOMS:'rooms',SERVICES:'services',PASSWORD_AUTH:'password-auth',ACADEMY:'academy'})){
   const module=await readFile('src/'+file+'.js','utf8');
   source=source.replace('/*'+marker+'*/',()=>module);
 }
