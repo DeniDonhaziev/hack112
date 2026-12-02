@@ -3,16 +3,33 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build-domain.mjs && tsc -p server && next build --webpack",
     "test": "node --test scripts/password-auth-test.mjs",
-    "dev": "node --use-env-proxy --env-file-if-exists=.env scripts/start.mjs",
-    "start": "node --use-env-proxy --env-file-if-exists=.env scripts/start.mjs"
+    "dev": "node scripts/build-domain.mjs && tsc -p server && npm start -- --dev",
+    "start": "node --use-env-proxy --env-file-if-exists=.env dist/api/main.js"
   },
   "dependencies": {
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/platform-express": "^11.2.12",
     "esbuild": "0.27.0",
     "fflate": "0.8.3",
+    "next": "^16.4.6",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
     "unpdf": "2.2.3"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.9.3"
   }
 }

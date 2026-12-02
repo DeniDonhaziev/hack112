@@ -1,8 +1,6 @@
 import {courses} from './courses.js';
-const html = /*HTML*/;
 const universities=['МГУ','НИУ ВШЭ','ИТМО','МФТИ','СПбГУ','МГТУ им. Баумана','ГГНТУ','ЧГУ','ЧГПУ','Другой вуз'];
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-const sourceZipBase64=/*SOURCE_ZIP*/;
 /*COMMUNITY*/
 /*SERVICES*/
 /*PASSWORD_AUTH*/
@@ -10,11 +8,6 @@ const sourceZipBase64=/*SOURCE_ZIP*/;
 export default {async fetch(request,env){
 const url=new URL(request.url),path=url.pathname;
 try {
-if(path==='/download/campus-platform-source.zip'&&request.method==='GET'){
-const binary=atob(sourceZipBase64),bytes=new Uint8Array(binary.length);
-for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-return new Response(bytes,{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="campus-platform-source.zip"','Content-Length':String(bytes.length),'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'}});
-}
 if(path==='/api/config')return json({passwordAuth:true,ai:!!env.OPENROUTER_API_KEY});
 if(path.startsWith('/api/auth/'))return await passwordAuth(request,env,path);
 if(path==='/api/courses')return json((await courseCatalog(env)).map(c=>({...c,lessons:c.lessons.map(({answer,explanation,...l})=>l)})));
@@ -54,8 +47,6 @@ await env.BUCKET.put(root+key,JSON.stringify(record));return json({correct,expla
 }
 return json({error:'Не найдено'},404);
 }
-if(path==='/favicon.svg')return new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#184d3e"/><path d="M16 17v30h8V35l18 12 6-7-17-10 15-12H34L24 27V17z" fill="#cefa86"/></svg>',{headers:{'Content-Type':'image/svg+xml'}});
-if(path!=='/')return new Response('Страница не найдена',{status:404});
-return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'}});
+return json({error:'Не найдено'},404);
 }catch(e){return json({error:'Не удалось выполнить запрос. Попробуйте ещё раз.'},500);}
 }};
